@@ -1,0 +1,179 @@
+// Estrutura do nó da Árvore AVL
+class Node {
+    constructor(value) {
+        this.value = value;
+        this.left = null;
+        this.right = null;
+        this.height = 1; // Todo nó novo começa com altura 1
+    }
+}
+
+class AVLTree {
+    constructor() {
+        this.root = null;
+    }
+
+    // Função auxiliar para pegar a altura de um nó de forma segura 
+    // (evita erro se o nó for null)
+    getHeight(node) {
+        if (node === null) return 0;
+        return node.height;
+    }
+
+    // Calcula o balanço da árvore (esquerda menos direita)
+    // Se o resultado for > 1 ou < -1, a árvore está torta e precisa girar
+    getBalance(node) {
+        if (node === null) return 0;
+        return this.getHeight(node.left) - this.getHeight(node.right);
+    }
+
+    // Gira os nós para a direita (usado quando o lado esquerdo pesa demais)
+    rightRotate(y) {
+        let x = y.left;
+        let T2 = x.right;
+
+        // Fazendo a troca de posições
+        x.right = y;
+        y.left = T2;
+
+        // Atualizando as alturas depois de girar
+        y.height = Math.max(this.getHeight(y.left), this.getHeight(y.right)) + 1;
+        x.height = Math.max(this.getHeight(x.left), this.getHeight(x.right)) + 1;
+
+        return x; // O x sobe e vira a nova "raiz" desse pedaço
+    }
+
+    // Gira os nós para a esquerda (usado quando o lado direito pesa demais)
+    leftRotate(x) {
+        let y = x.right;
+        let T2 = y.left;
+
+        // Fazendo a troca
+        y.left = x;
+        x.right = T2;
+
+        // Atualizando as alturas
+        x.height = Math.max(this.getHeight(x.left), this.getHeight(x.right)) + 1;
+        y.height = Math.max(this.getHeight(y.left), this.getHeight(y.right)) + 1;
+
+        return y;
+    }
+
+    // --- FUNÇÃO DE INSERÇÃO ---
+    insert(value) {
+        this.root = this._insertNode(this.root, value);
+    }
+
+    _insertNode(node, value) {
+        // 1. Inserção normal (igual a de uma árvore binária comum)
+        if (node === null) return new Node(value);
+
+        if (value < node.value) {
+            node.left = this._insertNode(node.left, value);
+        } else if (value > node.value) {
+            node.right = this._insertNode(node.right, value);
+        } else {
+            return node; // A gente não permite valores repetidos na AVL
+        }
+
+        // 2. Atualiza a altura do nó por onde passamos
+        node.height = 1 + Math.max(this.getHeight(node.left), this.getHeight(node.right));
+
+        // 3. Confere se esse pedaço da árvore ficou torto
+        let balance = this.getBalance(node);
+
+        // 4. Arrumando a árvore (Os 4 casos de desbalanceamento)
+        
+        // Caso 1: Pesou pra Esquerda-Esquerda -> Rotação simples pra direita
+        if (balance > 1 && value < node.left.value) {
+            return this.rightRotate(node);
+        }
+
+        // Caso 2: Pesou pra Direita-Direita -> Rotação simples pra esquerda
+        if (balance < -1 && value > node.right.value) {
+            return this.leftRotate(node);
+        }
+
+        // Caso 3: Esquerda-Direita -> Gira a ponta pra esquerda, depois a base pra direita
+        if (balance > 1 && value > node.left.value) {
+            node.left = this.leftRotate(node.left);
+            return this.rightRotate(node);
+        }
+
+        // Caso 4: Direita-Esquerda -> Gira a ponta pra direita, depois a base pra esquerda
+        if (balance < -1 && value < node.right.value) {
+            node.right = this.rightRotate(node.right);
+            return this.leftRotate(node);
+        }
+
+        return node;
+    }
+
+    // --- FUNÇÃO DE REMOÇÃO ---
+    remove(value) {
+        this.root = this._removeNode(this.root, value);
+    }
+
+    _findMinNode(node) {
+        let current = node;
+        while (current.left !== null) {
+            current = current.left;
+        }
+        return current;
+    }
+
+    _removeNode(node, value) {
+        // 1. Remoção normal
+        if (node === null) return node;
+
+        if (value < node.value) {
+            node.left = this._removeNode(node.left, value);
+        } else if (value > node.value) {
+            node.right = this._removeNode(node.right, value);
+        } else {
+            // Achamos o número para apagar
+            
+            // Se tiver um ou nenhum filho
+            if (node.left === null || node.right === null) {
+                let temp = node.left ? node.left : node.right;
+
+                if (temp === null) {
+                    // Sem filhos, só apagar
+                    temp = node;
+                    node = null;
+                } else {
+                    // Tem um filho, ele sobe pro lugar do pai
+                    node = temp;
+                }
+            } else {
+                // Tem dois filhos: pega o menor valor do lado direito pra colocar no lugar
+                let temp = this._findMinNode(node.right);
+                node.value = temp.value;
+                node.right = this._removeNode(node.right, temp.value);
+            }
+        }
+
+        // Se a árvore só tinha aquele nó que acabamos de deletar, já era
+        if (node === null) return node;
+
+        // 2. Atualiza altura do nó
+        node.height = Math.max(this.getHeight(node.left), this.getHeight(node.right)) + 1;
+
+        // 3. Pega o fator de balanço pra ver se estragou a árvore ao remover
+        let balance = this.getBalance(node);
+
+        // 4. Conserta a árvore girando pros lados certos
+        if (balance > 1 && this.getBalance(node.left) >= 0) return this.rightRotate(node);
+        if (balance > 1 && this.getBalance(node.left) < 0) {
+            node.left = this.leftRotate(node.left);
+            return this.rightRotate(node);
+        }
+        if (balance < -1 && this.getBalance(node.right) <= 0) return this.leftRotate(node);
+        if (balance < -1 && this.getBalance(node.right) > 0) {
+            node.right = this.rightRotate(node.right);
+            return this.leftRotate(node);
+        }
+
+        return node;
+    }
+}
