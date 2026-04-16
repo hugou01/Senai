@@ -1,7 +1,8 @@
 /*
  
     EXPLICAÇÃO DOS CONCEITOS (Anotações de estudo):
-  * 1. Lista de Adjacência:
+ 
+    * 1. Lista de Adjacência:
   Em vez de criar uma matriz gigante cheia de zeros, usamos um 
   dicionário (Map) onde cada vértice (nó) guarda apenas uma 
   lista dos seus vizinhos diretos. Isso economiza muita memória!
@@ -16,7 +17,7 @@
   (recursão). Bom para explorar labirintos.
  
   3. Dijkstra (Caminho mais curto):
-  Usado num grafo direcionado com pesos nas conexões. Ele vai 
+  Usado num grafo direcionado com pesos nas conexões. Ele vai +
   calculando a distância mínima do início até cada nó vizinho, 
   escolhendo sempre o caminho mais "barato" até chegar no destino final.
  */
